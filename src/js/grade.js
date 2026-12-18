@@ -18,6 +18,8 @@
     s = String(s == null ? '' : s).normalize('NFKC').trim().replace(/,/g, '').replace(/\s+/g, '');
     if (!s) return NaN;
     s = s.replace(/[−–]/g, '-').replace(/[×xX*·]10\^?\{?(-?\d+)\}?$/, 'e$1');
+    const fr = s.match(/^([-+]?(?:\d+\.?\d*|\.\d+))\/((?:\d+\.?\d*|\.\d+))$/);
+    if (fr) { const b = parseFloat(fr[2]); return b ? parseFloat(fr[1]) / b : NaN; }
     if (!/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s)) return NaN;
     return parseFloat(s);
   }

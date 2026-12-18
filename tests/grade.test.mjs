@@ -78,5 +78,9 @@ t('자가채점 맞음·부분 득점 합산', () => assert.equal(gradeB(qSub, {
 const qDraw = { q: '', x: { type: 'drawing', points: 5, subq: [] } };
 t('도면형은 자가채점만', () => assert.equal(unitsOf(qDraw)[0].mode, 'self'));
 
+console.log('분수 입력');
+t('1/16 → 0.0625 정답', () => assert.ok(gradeNumeric({ value: 0.0625, unit: '', decimals: 4, unit_required: false }, '1/16', '').ok));
+t('-3/4 → -0.75, 1/0 → NaN', () => { assert.equal(parseNum('-3/4'), -0.75); assert.ok(Number.isNaN(parseNum('1/0'))); });
+
 console.log(`\n${pass} 통과, ${fail} 실패`);
 process.exit(fail ? 1 : 0);
