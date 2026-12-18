@@ -1,0 +1,33 @@
+{
+  "kind": "v9-addpack", "v": 1, "ns": "sobangEsilgi",
+  "pack": {
+    "id": "demo-2000-1", "name": "예시 팩(직접 만든 연습 문항)", "t": 1797580800000,
+    "rounds": ["2000-1"], "n": 3, "mode": "replace", "source": "demo",
+    "q": [
+      [2000, 1, 1, 0, "저항 $R=20\\,\\Omega$에 전압 $V=100\\,\\mathrm{V}$를 가할 때 소비전력$[\\mathrm{W}]$을 구하시오.", ["$500\\,\\mathrm{W}$", "$5\\,\\mathrm{W}$", "$2000\\,\\mathrm{W}$", "$250\\,\\mathrm{W}$"], 1, "**모범답안** $500\\,\\mathrm{W}$", [null, "전류 $I=5\\,\\mathrm{A}$를 전력으로 착각", "$P=VR$로 잘못 계산", "$P=V^2/R$에서 2를 한 번 더 나눔"], null, null],
+      [2000, 1, 2, 0, "옴의 법칙에서 전압·전류·저항의 관계를 이용해 다음을 구하시오.", ["(가) $2\\,\\mathrm{A}$ (나) $24\\,\\mathrm{W}$", "(가) $0.5\\,\\mathrm{A}$ (나) $6\\,\\mathrm{W}$", "(가) $2\\,\\mathrm{A}$ (나) $48\\,\\mathrm{W}$", "(가) $72\\,\\mathrm{A}$ (나) $864\\,\\mathrm{W}$"], 1, "**모범답안** (가) $2\\,\\mathrm{A}$ (나) $24\\,\\mathrm{W}$", [null, "$I=R/V$로 뒤집어 계산", "$P=VI$에서 전압을 두 배로 씀", "$I=VR$로 곱함"], null, null],
+      [2000, 1, 3, 0, "전기회로의 3요소를 쓰시오.", [], 0, "", null, null, null]
+    ],
+    "c": ["2000_1_1", "2000_1_2"],
+    "x": {
+      "2000_1_1": {"type": "calc", "points": 4, "stars": 1, "date": "2000-01-01", "subq": [],
+        "numeric": {"value": 500, "unit": "W", "unit_aliases": ["와트"], "decimals": 0, "unit_required": true},
+        "kw": null, "model": ["$500\\,\\mathrm{W}$"], "calc": "$$P=\\frac{V^2}{R}=\\frac{100^2}{20}=500\\,\\mathrm{W}$$",
+        "exp": {"formulas": ["$P=VI=I^2R=\\dfrac{V^2}{R}$"]}, "mn": null, "rep": [], "law": [], "lawChanged": null, "rv": [], "fa": [], "fx": []},
+      "2000_1_2": {"type": "calc", "points": 6, "stars": 1, "date": "2000-01-01",
+        "subq": [
+          {"label": "(가)", "text": "$12\\,\\mathrm{V}$ 전원에 $6\\,\\Omega$ 저항을 연결했을 때 전류$[\\mathrm{A}]$", "model": ["$2\\,\\mathrm{A}$"], "numeric": {"value": 2, "unit": "A", "decimals": 1, "unit_required": true}, "kw": null, "calc": "$I=\\frac{V}{R}=\\frac{12}{6}=2\\,\\mathrm{A}$"},
+          {"label": "(나)", "text": "(가)의 소비전력$[\\mathrm{W}]$", "model": ["$24\\,\\mathrm{W}$"], "numeric": {"value": 24, "unit": "W", "decimals": 0, "unit_required": true}, "kw": null, "calc": "$P=VI=12\\times2=24\\,\\mathrm{W}$"}
+        ],
+        "numeric": null, "kw": null, "model": [], "calc": null, "exp": null, "mn": null, "rep": [], "law": [], "lawChanged": null, "rv": [], "fa": [], "fx": []},
+      "2000_1_3": {"type": "descriptive", "points": 3, "stars": 1, "date": "2000-01-01", "subq": [], "numeric": null,
+        "kw": {"pick": 3, "order_matters": false, "required_items": [
+          {"label": "전원", "any_of": ["전원", "기전력", "전지"]},
+          {"label": "부하", "any_of": ["부하", "저항"]},
+          {"label": "도선", "any_of": ["도선", "전선", "배선"]}]},
+        "model": ["전원", "부하", "도선"], "calc": null, "exp": {"note": "예시 문항입니다. 실제 기출 팩은 tools/make_pack.py로 만드세요."},
+        "mn": null, "rep": [], "law": [], "lawChanged": null, "rv": [], "fa": [], "fx": []}
+    },
+    "theory": [{"id": "demo-th01", "title": "전력 공식 정리", "md": "| 식 | 쓰임 |\n|---|---|\n| $P=VI$ | 전압·전류를 알 때 |\n| $P=I^2R$ | 전류·저항을 알 때 |\n| $P=\\dfrac{V^2}{R}$ | 전압·저항을 알 때 |", "near": "2000_1_1"}]
+  }
+}
