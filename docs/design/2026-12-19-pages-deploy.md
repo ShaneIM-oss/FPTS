@@ -60,10 +60,10 @@ Web Speech API는 보안 컨텍스트(https)에서만 마이크를 쓸 수 있�
 ## 13. 완료 기준
 * [x] 워크플로 푸시됨
 * [x] 로컬 빌드 산출물에 데이터 없음(내장 팩 0, 문항 0 확인)
-* [ ] Pages 주소 200 응답(사용자 설정 후 확인)
+* [x] Pages 주소 200 응답 확인
 
 ## 14. 가정·미해결
-* 요청된 주소 `/FPTS`는 저장소 이름이 FPTS여야 한다. 현재 저장소명은 FireProtect.
+* 저장소 이름을 FPTS로 변경했고 Pages 주소는 https://shaneim-oss.github.io/FPTS/ (200 확인, 2026-12-19).
 
 ## 15. 위험
 * Pages 소스가 "GitHub Actions"로 설정되지 않으면 배포 실패 → 안내.
