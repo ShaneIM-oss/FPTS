@@ -41,7 +41,7 @@ function settings() {
   }
   h += '</div>';
   // 백업
-  h += '<div class="panel"><h2>풀이 기록 백업</h2><p class="note" style="margin:0">기록 ' + nS + '문항 · 마지막 백업 ' + (P.b ? ftime(P.b) : '없음') + '. 백업 파일에는 API 키·법령 인증키·GitHub 토큰이 들어가지 않습니다. 복원은 지금 기록과 합칩니다.</p><div class="row"><button class="primary" id="s-bk">백업 받기(JSON)</button><button id="s-rs">기록 복원</button><input type="file" id="s-rsf" accept=".json,application/json" hidden><button id="s-reset" class="danger">기록 초기화</button></div></div>';
+  h += '<div class="panel"><h2>풀이 기록 백업</h2><p class="note" style="margin:0">기록 ' + nS + '문항 · 마지막 백업 ' + (P.b ? ftime(P.b) : '없음') + '. 백업 파일에는 문제별로 저장한 AI 답변(텍스트·이미지)도 들어가고, API 키·법령 인증키·GitHub 토큰은 들어가지 않습니다. 복원은 지금 기록과 합칩니다.</p><div class="row"><button class="primary" id="s-bk">백업 받기(JSON)</button><button id="s-rs">기록 복원</button><input type="file" id="s-rsf" accept=".json,application/json" hidden><button id="s-reset" class="danger">기록 초기화</button></div></div>';
   // 학습 설정
   h += '<div class="panel"><h2>학습 설정</h2>';
   h += '<label class="chk"><input type="checkbox" id="c-omit"' + (CFG.omitUnit ? ' checked' : '') + '> B 수치 채점: 문제에 단위가 [ ] 또는 ( )로 주어지면 답의 단위 생략 허용</label>';
@@ -63,7 +63,7 @@ function settings() {
   $('s-rs').onclick = () => $('s-rsf').click();
   $('s-rsf').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
-    try { const o = JSON.parse(await readFile(f)); if (!o || !o.s) throw new Error('풀이 기록 백업 파일이 아닙니다.'); mergeP(o); save(); alert('기록을 합쳤습니다. (' + Object.keys(P.s).length + '문항)'); render(); }
+    try { const o = JSON.parse(await readFile(f)); if (!o || !o.s) throw new Error('풀이 기록 백업 파일이 아닙니다.'); mergeP(o); save(); const na = o.ai ? await aiImport(o.ai) : 0; alert('기록을 합쳤습니다. (' + Object.keys(P.s).length + '문항' + (na ? ' · AI 답변 ' + na + '문항' : '') + ')'); render(); }
     catch (err) { alert('복원 실패: ' + (err.message || err)); }
   };
   $('s-reset').onclick = () => {

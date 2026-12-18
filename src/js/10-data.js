@@ -16,6 +16,7 @@ function idb() {
 function idbPut(v, k) { return idb().then(db => new Promise(r => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => r(true); t.onerror = () => r(false); t.onabort = () => r(false); })).catch(() => false); }
 function idbGet(k) { return idb().then(db => new Promise(r => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => r(q.result); q.onerror = () => r(null); })).catch(() => null); }
 function idbDel(k) { return idb().then(db => new Promise(r => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').delete(k); t.oncomplete = () => r(true); t.onerror = () => r(false); })).catch(() => false); }
+function idbKeys(pfx) { return idb().then(db => new Promise(r => { const q = db.transaction('kv').objectStore('kv').getAllKeys(IDBKeyRange.bound(pfx, pfx + '\uffff')); q.onsuccess = () => r((q.result || []).map(String)); q.onerror = () => r([]); })).catch(() => []); }
 
 const ADDK = 'add:' + NS;
 function addNorm(o) {

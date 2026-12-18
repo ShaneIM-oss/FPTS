@@ -54,7 +54,8 @@ function recordB(q, score, total, how, answer) {
 function pushHist(name, mode, ok, n, m) { P.h.push({ t: Date.now(), name, mode, ok, n, m }); if (P.h.length > 100) P.h.shift(); }
 
 /* 백업·복원 */
-function exportJSON() { P.b = Date.now(); save(); dl(NS + '-progress-' + stamp() + '.json', JSON.stringify(P), 'application/json'); }
+/* 백업 파일 = 풀이 기록 P + AI 답변(IndexedDB, 이미지 포함). AI 답변은 P에 넣지 않는다(localStorage 용량 보호) */
+async function exportJSON() { P.b = Date.now(); save(); let ai = {}; try { ai = await aiExportAll(); } catch (e) { } dl(NS + '-progress-' + stamp() + '.json', JSON.stringify(Object.keys(ai).length ? Object.assign({}, P, { ai }) : P), 'application/json'); }
 function mergeP(o) {
   o = mig(o);
   Object.keys(o.s).forEach(k => {
