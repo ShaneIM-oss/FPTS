@@ -1,6 +1,7 @@
 /* ===== 시작 ===== */
 function render() {
   GAL = [];
+  micGuard();
   const v = S.view;
   try {
     if (v === 'quiz') quiz(); else if (v === 'result') result(); else if (v === 'setup') setup(); else if (v === 'notes') notes(); else if (v === 'settings') settings(); else if (v === 'theory') theory(); else home();

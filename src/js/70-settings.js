@@ -47,6 +47,7 @@ function settings() {
   h += '<label class="chk"><input type="checkbox" id="c-omit"' + (CFG.omitUnit ? ' checked' : '') + '> B 수치 채점: 문제에 단위가 [ ] 또는 ( )로 주어지면 답의 단위 생략 허용</label>';
   h += '<p class="note" style="margin:0">끄면(기본) 단위를 쓰지 않은 답은 오답입니다. 문항 자료에 <code>unit_omit_ok</code>가 있으면 그 값이 우선합니다.</p>';
   h += '<label class="chk"><input type="checkbox" id="c-aig"' + (CFG.aiGrade ? ' checked' : '') + '> AI 채점 보조 (B 채점 화면에 [AI 채점 의견] 버튼 — 답안과 모범답안을 아래 AI로 보냅니다. 기본 꺼짐)</label>';
+  h += micSupported() ? '<label class="chk"><input type="checkbox" id="c-voice"' + (CFG.voice ? ' checked' : '') + '> B 답안 칸에 🎤 음성 입력 버튼 표시 (말한 내용은 브라우저 제조사 서버에서 글자로 바뀝니다 · 인터넷 필요)</label>' : '<p class="note" style="margin:0">이 브라우저는 음성 입력을 지원하지 않습니다(Chrome·Edge·Safari 권장).</p>';
   h += '<label>화면<select id="c-theme"><option value="">기기 설정 따름</option><option value="light">밝게</option><option value="dark">어둡게</option></select></label></div>';
   h += aiSettings() + lawSettings() + ghSettings();
   h += '<div class="panel"><h2>정보</h2><p class="note" style="margin:0">' + esc(document.title) + ' · 수식 KaTeX(MIT) 내장 · 문항 ' + Q.length + '개(A ' + Q.filter(canA).length + ' · B ' + Q.filter(canB).length + ') · 이론 ' + THEORY.length + '개</p></div>';
@@ -73,6 +74,7 @@ function settings() {
   };
   $('c-omit').onchange = e => { CFG.omitUnit = e.target.checked; cfgSave(); };
   $('c-aig').onchange = e => { CFG.aiGrade = e.target.checked; cfgSave(); };
+  if ($('c-voice')) $('c-voice').onchange = e => { CFG.voice = e.target.checked; cfgSave(); };
   $('c-theme').value = CFG.theme || ''; $('c-theme').onchange = e => { CFG.theme = e.target.value; cfgSave(); applyTheme(); };
   bindAISettings(); bindLawSettings(); bindGhSettings();
 }

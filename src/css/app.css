@@ -176,3 +176,10 @@ summary{cursor:pointer}
 .af-drop:focus,.af-drop.over{border-color:var(--accent);outline:none}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#222;color:#fff;padding:10px 16px;border-radius:8px;font-size:.9rem;max-width:min(92vw,560px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60}
 .toast.on{opacity:.95;transform:translateX(-50%)}
+/* 음성 입력 */
+.micbox{display:flex;gap:6px;align-items:flex-start}.micbox>input,.micbox>textarea{flex:1;min-width:0}
+.micb{flex:none;min-width:2.6em;padding:4px 8px;line-height:1.3}
+.micb.on{border-color:var(--bad);color:var(--bad);background:var(--badbg);animation:micp 1.2s ease-in-out infinite}
+@keyframes micp{50%{box-shadow:0 0 0 4px var(--badbg)}}
+@media (prefers-reduced-motion:reduce){.micb.on{animation:none}}
+.micst{font-size:.85rem;color:var(--bad);background:var(--badbg);border-radius:6px;padding:4px 8px}

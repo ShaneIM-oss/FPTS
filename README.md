@@ -17,7 +17,7 @@
 | B 도면 | 종이에 그린 답안 사진 첨부 → 정답 도면과 비교해 자가채점 |
 | 기록 | 확정 점수가 만점일 때만 "맞음". 득점 이력·마지막 답안·모드별 로그 별도 저장 |
 | 학습 | 연도·회차·유형별 모듈, 연습/실전(3시간 타이머)/오늘 복습/오답 복습, 이어서 풀기, 오답노트, 이론 정리 검색, 모드·유형별 통계 |
-| 부가 | AI 답변 보기(문제 자동 복사 → Claude·Gemini·ChatGPT 웹으로 보내기, 받은 답 텍스트·이미지 보관·수정), AI 채점 의견(선택, 기본 꺼짐), 법령 원문 링크·현행 조문 조회(중계 필요), 백업/복원, 비공개 저장소 GitHub 동기화 |
+| 부가 | B 답안 음성 입력(🎤, 숫자·단위 자동 변환), AI 답변 보기(문제 자동 복사 → Claude·Gemini·ChatGPT 웹으로 보내기, 받은 답 텍스트·이미지 보관·수정), AI 채점 의견(선택, 기본 꺼짐), 법령 원문 링크·현행 조문 조회(중계 필요), 백업/복원, 비공개 저장소 GitHub 동기화 |
 
 ## 폴더
 
@@ -25,7 +25,7 @@
 src/        앱 소스 (index.html 틀, css/app.css, js/*.js — 번호순으로 이어 붙음, grade.js는 채점 순수 함수)
 vendor/     KaTeX 0.16.47 (MIT)
 tools/      build.py · make_pack.py · validate.py · check_tex.mjs · law-relay-worker.js
-tests/      grade.test.mjs (채점) · ai-notes.test.mjs (AI 답변 보관) · fixtures/demo-pack.json
+tests/      grade.test.mjs (채점) · ai-notes.test.mjs (AI 답변 보관) · voice.test.mjs (음성 변환) · fixtures/demo-pack.json
 dist/       빌드 결과(자료 없음)
 data/       (git 제외) master/ 문항 JSON · figures/ 도면 · packs/ 팩 · build/ 자료 내장 개인용 빌드
 ```
@@ -35,6 +35,7 @@ data/       (git 제외) master/ 문항 JSON · figures/ 도면 · packs/ 팩 ·
 ```powershell
 node tests/grade.test.mjs                               # 채점 테스트
 node tests/ai-notes.test.mjs                            # AI 답변 보관 테스트
+node tests/voice.test.mjs                               # 음성 입력 변환 테스트
 python tools/validate.py data/master/2025-1.json        # 데이터 검증(번호·배점 100·그림·객관식·수식)
 python tools/make_pack.py data/master/2025-1.json       # → data/packs/silgi-2025-1.json
 python tools/build.py                                   # → dist/ (자료 없음)

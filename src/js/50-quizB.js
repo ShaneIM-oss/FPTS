@@ -143,6 +143,7 @@ function bindB(root, q, idx) {
   };
   const ag = root.querySelector('.ai-grade'); if (ag) ag.onclick = () => aiGrade(q, a, root.querySelector('.aig'));
   bindAI(root, q);
+  micAttach(root, idx);
 }
 /* B 결과(실전 제출 후 / 연습 종료 후) */
 function resultB() {

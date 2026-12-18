@@ -190,6 +190,13 @@ summary{cursor:pointer}
 .af-drop:focus,.af-drop.over{border-color:var(--accent);outline:none}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#222;color:#fff;padding:10px 16px;border-radius:8px;font-size:.9rem;max-width:min(92vw,560px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60}
 .toast.on{opacity:.95;transform:translateX(-50%)}
+/* 음성 입력 */
+.micbox{display:flex;gap:6px;align-items:flex-start}.micbox>input,.micbox>textarea{flex:1;min-width:0}
+.micb{flex:none;min-width:2.6em;padding:4px 8px;line-height:1.3}
+.micb.on{border-color:var(--bad);color:var(--bad);background:var(--badbg);animation:micp 1.2s ease-in-out infinite}
+@keyframes micp{50%{box-shadow:0 0 0 4px var(--badbg)}}
+@media (prefers-reduced-motion:reduce){.micb.on{animation:none}}
+.micst{font-size:.85rem;color:var(--bad);background:var(--badbg);border-radius:6px;padding:4px 8px}
 </style>
 </head>
 <body>
@@ -399,7 +406,7 @@ function shrinkImg(dataUrl, max, q) {
 }
 /* 설정(기기별, 백업·동기화 제외) */
 const CFGK = NS + '.cfg';
-const CFG = Object.assign({ theme: '', omitUnit: false, aiGrade: false, lawOC: '', lawRelay: '' }, lsGet(CFGK, {}));
+const CFG = Object.assign({ theme: '', omitUnit: false, aiGrade: false, voice: true, lawOC: '', lawRelay: '' }, lsGet(CFGK, {}));
 function cfgSave() { lsSet(CFGK, CFG); }
 function applyTheme() { if (CFG.theme) document.documentElement.setAttribute('data-theme', CFG.theme); else document.documentElement.removeAttribute('data-theme'); }
 applyTheme();
@@ -455,6 +462,77 @@ applyTheme();
     return e.length <= URLMAX ? { url: w.q + e, filled: true } : { url: w.base, filled: false };
   }
   G.AIN = { aiNorm, aiMergeRec, aiLive, aiWebUrl, URLMAX };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+/* ---- 04-voice.js ---- */
+/* ===== 음성 입력 — 받아쓰기 결과를 숫자·단위·줄로 바꾸는 순수 함수 (브라우저·node 테스트 공용) ===== */
+(function (G) {
+  const D = { 영: '0', 공: '0', 일: '1', 이: '2', 삼: '3', 사: '4', 오: '5', 육: '6', 륙: '6', 칠: '7', 팔: '8', 구: '9' };
+  const U = { 십: 10, 백: 100, 천: 1000 }, B = { 만: 1e4, 억: 1e8 };
+  /* 정수부: "삼십오", "천이백", "이만삼천", "3천", "일이삼"(자릿수 읽기) → 숫자 문자열 */
+  function korInt(t) {
+    if (!t) return null;
+    if (/^\d+$/.test(t)) return String(+t);
+    if ([...t].every(c => c in D || /\d/.test(c)) && t.length > 1) return String(+[...t].map(c => D[c] || c).join(''));
+    let total = 0, sec = 0, num = null, i = 0;
+    while (i < t.length) {
+      const c = t[i];
+      if (/\d/.test(c)) { let j = i; while (j < t.length && /\d/.test(t[j])) j++; num = +t.slice(i, j); i = j; continue; }
+      if (c in D) { num = +D[c]; i++; continue; }
+      if (c in U) { sec += (num == null ? 1 : num) * U[c]; num = null; i++; continue; }
+      if (c in B) { total += ((sec + (num || 0)) || 1) * B[c]; sec = 0; num = null; i++; continue; }
+      return null;
+    }
+    return String(total + sec + (num || 0));
+  }
+  /* 소수부: 자릿수를 하나씩 읽는다 "오육" → "56" */
+  function korDec(t) {
+    if (!t) return null;
+    const s = [...t].map(c => /\d/.test(c) ? c : D[c]).join('');
+    return /^\d+$/.test(s) && s.length === [...t].length ? s : null;
+  }
+  function plainNum(t) {
+    let neg = false;
+    t = t.replace(/^(마이너스|minus|-|−)/i, () => { neg = true; return ''; });
+    if (!t) return null;
+    let ip, dp = null;
+    const m = t.match(/^(.*?)(?:점|쩜|\.)(.+)$/);
+    if (m) { ip = m[1] === '' ? '0' : korInt(m[1]); dp = korDec(m[2]); if (dp == null) return null; }
+    else ip = korInt(t);
+    if (ip == null) return null;
+    return (neg ? '-' : '') + ip + (dp != null ? '.' + dp : '');
+  }
+  /* 숫자 칸: "35.56", "삼십오 점 오육", "마이너스 영 점 오", "3분의 1" → {ok, s} */
+  function voNum(text) {
+    const raw = String(text == null ? '' : text).normalize('NFKC').trim();
+    let t = raw.replace(/[\s,]/g, '').replace(/(입니다|이요|요|정도)$/, '');
+    if (/^[-+]?(\d+\.?\d*|\.\d+)(\/(\d+\.?\d*|\.\d+))?$/.test(t)) return { ok: true, s: t.replace(/^\+/, '') };
+    const f = t.match(/^(.+)분의(.+)$/);
+    if (f) { const den = plainNum(f[1]), nu = plainNum(f[2]); return den != null && nu != null && +den !== 0 ? { ok: true, s: nu + '/' + den } : { ok: false, s: raw }; }
+    const s = plainNum(t);
+    return s != null ? { ok: true, s } : { ok: false, s: raw };
+  }
+  /* 단위 칸: 말한 단위 → 기호 (긴 이름부터) */
+  const UNITS = [
+    ['킬로볼트암페어', 'kVA'], ['케이브이에이', 'kVA'], ['킬로볼트에이', 'kVA'], ['킬로와트시', 'kWh'], ['킬로와트아워', 'kWh'], ['킬로와트', 'kW'], ['킬로볼트', 'kV'],
+    ['볼트암페어', 'VA'], ['밀리암페어', 'mA'], ['암페어시', 'Ah'], ['암페어아워', 'Ah'], ['에이에이치', 'Ah'], ['암페어', 'A'], ['볼트', 'V'],
+    ['메가옴', 'MΩ'], ['킬로옴', 'kΩ'], ['옴', 'Ω'], ['와트', 'W'], ['럭스', 'lx'], ['룩스', 'lx'], ['루멘', 'lm'], ['칸델라', 'cd'],
+    ['퍼센트', '%'], ['프로', '%'], ['제곱밀리미터', 'mm²'], ['평방밀리미터', 'mm²'], ['스퀘어', 'mm²'], ['제곱미터', 'm²'], ['평방미터', 'm²'],
+    ['밀리미터', 'mm'], ['센티미터', 'cm'], ['킬로미터', 'km'], ['미터', 'm'], ['헤르츠', 'Hz'], ['알피엠', 'rpm'], ['킬로그램미터', 'kg·m'], ['킬로그램', 'kg'],
+    ['섭씨도', '℃'], ['섭씨', '℃'], ['시간', 'h'], ['분', 'min'], ['초', 's'], ['개', '개'], ['등', '등'], ['회로', '회로'], ['경계구역', '경계구역']
+  ];
+  function voUnit(text) {
+    const raw = String(text == null ? '' : text).normalize('NFKC').trim();
+    const t = raw.replace(/\s+/g, '').replace(/(입니다|이요|요)$/, '');
+    if (!t) return '';
+    for (const [k, v] of UNITS) if (t === k) return v;
+    return t;
+  }
+  /* 줄마다 말하기: "다음"으로 끊은 조각 */
+  function voSplit(text) {
+    return String(text == null ? '' : text).split(/(?:^|\s+)(?:다음|넥스트)(?:\s+|$)/).map(s => s.trim()).filter(Boolean);
+  }
+  G.VO = { voNum, voUnit, voSplit };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 /* ---- 05-tex.js ---- */
@@ -1239,6 +1317,7 @@ function bindB(root, q, idx) {
   };
   const ag = root.querySelector('.ai-grade'); if (ag) ag.onclick = () => aiGrade(q, a, root.querySelector('.aig'));
   bindAI(root, q);
+  micAttach(root, idx);
 }
 /* B 결과(실전 제출 후 / 연습 종료 후) */
 function resultB() {
@@ -1271,6 +1350,100 @@ function resultB() {
     save(); render(); alert(k + '문항을 확정했습니다. 계산과정 확인·자가채점이 필요한 문항은 직접 확정하세요.');
   };
   if (S.kind === 'exam' && !S.logged && done === n) { S.logged = true; const m = modById(S.modId); pushHist(m ? m.name : '전체', '실전', Math.round(got * 10) / 10, T, 'B'); save(); }
+}
+
+/* ---- 55-voice.js ---- */
+/* ===== B 필답형 음성 입력 (Web Speech API, ko-KR) ===== */
+const SRC_ = window.SpeechRecognition || window.webkitSpeechRecognition;
+const micSupported = () => !!SRC_;
+let MIC = null; /* 듣는 중: {rec, sel, view, idx, k, f, mode, interim} — 화면이 다시 그려져도 식별자로 칸을 다시 찾는다 */
+const MICF = { calcTxt: 'text', text: 'text', val: 'num', unit: 'unit' };
+const micErr = { 'not-allowed': '마이크 권한이 막혀 있습니다 — 주소창 왼쪽 아이콘에서 마이크를 허용하세요', 'service-not-allowed': '이 브라우저에서 음성 인식을 쓸 수 없습니다', network: '음성 인식에 인터넷 연결이 필요합니다', 'no-speech': '말소리를 듣지 못했습니다', 'audio-capture': '마이크를 찾지 못했습니다' };
+function micStop() {
+  if (!MIC) return; const m = MIC; MIC = null;
+  try { m.rec.onend = null; m.rec.abort(); } catch (e) { }
+  micUi();
+}
+/* 화면 전환·다른 문항으로 이동하면 멈춘다 (render 시작 시 호출) */
+function micGuard() { if (MIC && (S.view !== MIC.view || (S.view === 'quiz' && S.i !== MIC.idx))) micStop(); }
+function micRoot() { return MIC ? document.querySelector(MIC.sel) : null; }
+function micField(root, k, f) { return root && root.querySelector('.bi[data-k="' + k + '"][data-f="' + f + '"]'); }
+function micUi() {
+  document.querySelectorAll('.micb').forEach(b => {
+    const on = !!MIC && b.dataset.k === MIC.k && b.dataset.f === MIC.f && b.dataset.sel === MIC.sel;
+    b.setAttribute('aria-pressed', on); b.classList.toggle('on', on);
+    b.textContent = b.dataset.f === 'lines' ? (on ? '⏹ 그만 듣기' : '🎤 줄마다 말하기') : (on ? '⏹' : '🎤');
+  });
+  document.querySelectorAll('.micst').forEach(x => x.remove());
+  if (!MIC) return;
+  const b = document.querySelector('.micb.on'); if (!b) return;
+  const st = document.createElement('div'); st.className = 'micst'; st.setAttribute('role', 'status');
+  st.textContent = '🎙 듣는 중… ' + (MIC.mode === 'lines' ? '(한 가지 말하고 잠깐 쉬거나 "다음") ' : '') + (MIC.interim || '');
+  (b.closest('.micbox') || b.parentNode).after(st);
+}
+function micInsert(el, text) {
+  const pos = document.activeElement === el && el.selectionStart != null ? el.selectionStart : el.value.length;
+  const before = el.value.slice(0, pos), after = el.value.slice(pos), sep = before && !/\s$/.test(before) ? ' ' : '';
+  el.value = before + sep + text + after;
+  const c = (before + sep + text).length; try { el.setSelectionRange(c, c); } catch (e) { }
+}
+function micPut(text) {
+  let root = micRoot(); if (!root) { micStop(); return; }
+  const m = MIC, fire = el => el.dispatchEvent(new Event('input', { bubbles: true }));
+  if (m.mode === 'lines') {
+    const empty = r => [...r.querySelectorAll('.bi[data-f="lines"][data-k="' + m.k + '"]')].find(x => !x.disabled && !x.value.trim());
+    for (const part of VO.voSplit(text)) {
+      let el = empty(root);
+      if (!el) { const add = root.querySelector('.addln[data-k="' + m.k + '"]'); if (!add) break; add.click(); root = micRoot(); el = root && empty(root); }
+      if (!el) break;
+      el.value = part; fire(el);
+    }
+    return;
+  }
+  const el = micField(root, m.k, m.f); if (!el || el.disabled) { micStop(); return; }
+  if (m.mode === 'num') { const r = VO.voNum(text); el.value = r.s; if (!r.ok) toast('숫자로 바꾸지 못했습니다 — "' + text + '" 확인하세요'); }
+  else if (m.mode === 'unit') el.value = VO.voUnit(text);
+  else micInsert(el, text);
+  fire(el);
+}
+function micStart(t) {
+  micStop();
+  let rec;
+  try { rec = new SRC_(); } catch (e) { toast('음성 인식을 시작하지 못했습니다'); return; }
+  rec.lang = 'ko-KR'; rec.interimResults = true; rec.continuous = true; rec.maxAlternatives = 1;
+  MIC = Object.assign({ rec, interim: '' }, t);
+  rec.onresult = e => {
+    if (!MIC || MIC.rec !== rec) return;
+    let fin = '', intr = '';
+    for (let j = e.resultIndex; j < e.results.length; j++) { const r = e.results[j]; if (r.isFinal) fin += r[0].transcript; else intr += r[0].transcript; }
+    MIC.interim = intr;
+    if (fin.trim()) micPut(fin.trim());
+    if (MIC) micUi();
+  };
+  rec.onerror = e => { const msg = micErr[e.error]; if (msg) toast(msg); };
+  rec.onend = () => { if (MIC && MIC.rec === rec) { MIC = null; micUi(); } };
+  try { rec.start(); } catch (e) { MIC = null; toast('음성 인식을 시작하지 못했습니다'); micUi(); return; }
+  if (!CFG.voiceSeen) { CFG.voiceSeen = 1; cfgSave(); toast('말한 내용은 브라우저 제조사 서버에서 글자로 바뀝니다(인터넷 필요). 🎤를 다시 누르면 멈춥니다.'); }
+  micUi();
+}
+/* B 답안 칸에 🎤 버튼 붙이기 — bindB 끝에서 호출 */
+function micAttach(root, idx) {
+  if (!micSupported() || !CFG.voice || !root) return;
+  const sel = root.closest('details[data-ri]') ? 'details[data-ri="' + idx + '"] .rb' : '.qp';
+  const t0 = { sel, view: S.view, idx };
+  const mk = (k, f, label) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'micb'; b.dataset.k = k; b.dataset.f = f; b.dataset.sel = sel;
+    b.setAttribute('aria-label', label); b.title = label;
+    b.addEventListener('mousedown', e => e.preventDefault()); /* 커서 위치를 지키려고 입력칸 포커스를 뺏지 않는다 */
+    b.onclick = () => { if (MIC && MIC.k === k && MIC.f === f && MIC.sel === sel) micStop(); else micStart(Object.assign({ k, f, mode: f === 'lines' ? 'lines' : MICF[f] }, t0)); };
+    return b;
+  };
+  root.querySelectorAll('.bi').forEach(el => {
+    const f = el.dataset.f; if (!MICF[f] || el.disabled || el.closest('.micbox')) return;
+    const box = document.createElement('div'); box.className = 'micbox'; el.before(box); box.append(el, mk(el.dataset.k, f, '음성으로 입력'));
+  });
+  root.querySelectorAll('.addln').forEach(a => a.after(mk(a.dataset.k, 'lines', '줄마다 음성으로 입력')));
+  micUi();
 }
 
 /* ---- 60-notes.js ---- */
@@ -1419,6 +1592,7 @@ function settings() {
   h += '<label class="chk"><input type="checkbox" id="c-omit"' + (CFG.omitUnit ? ' checked' : '') + '> B 수치 채점: 문제에 단위가 [ ] 또는 ( )로 주어지면 답의 단위 생략 허용</label>';
   h += '<p class="note" style="margin:0">끄면(기본) 단위를 쓰지 않은 답은 오답입니다. 문항 자료에 <code>unit_omit_ok</code>가 있으면 그 값이 우선합니다.</p>';
   h += '<label class="chk"><input type="checkbox" id="c-aig"' + (CFG.aiGrade ? ' checked' : '') + '> AI 채점 보조 (B 채점 화면에 [AI 채점 의견] 버튼 — 답안과 모범답안을 아래 AI로 보냅니다. 기본 꺼짐)</label>';
+  h += micSupported() ? '<label class="chk"><input type="checkbox" id="c-voice"' + (CFG.voice ? ' checked' : '') + '> B 답안 칸에 🎤 음성 입력 버튼 표시 (말한 내용은 브라우저 제조사 서버에서 글자로 바뀝니다 · 인터넷 필요)</label>' : '<p class="note" style="margin:0">이 브라우저는 음성 입력을 지원하지 않습니다(Chrome·Edge·Safari 권장).</p>';
   h += '<label>화면<select id="c-theme"><option value="">기기 설정 따름</option><option value="light">밝게</option><option value="dark">어둡게</option></select></label></div>';
   h += aiSettings() + lawSettings() + ghSettings();
   h += '<div class="panel"><h2>정보</h2><p class="note" style="margin:0">' + esc(document.title) + ' · 수식 KaTeX(MIT) 내장 · 문항 ' + Q.length + '개(A ' + Q.filter(canA).length + ' · B ' + Q.filter(canB).length + ') · 이론 ' + THEORY.length + '개</p></div>';
@@ -1445,6 +1619,7 @@ function settings() {
   };
   $('c-omit').onchange = e => { CFG.omitUnit = e.target.checked; cfgSave(); };
   $('c-aig').onchange = e => { CFG.aiGrade = e.target.checked; cfgSave(); };
+  if ($('c-voice')) $('c-voice').onchange = e => { CFG.voice = e.target.checked; cfgSave(); };
   $('c-theme').value = CFG.theme || ''; $('c-theme').onchange = e => { CFG.theme = e.target.value; cfgSave(); applyTheme(); };
   bindAISettings(); bindLawSettings(); bindGhSettings();
 }
@@ -1853,6 +2028,7 @@ function bindGhSettings() {
 /* ===== 시작 ===== */
 function render() {
   GAL = [];
+  micGuard();
   const v = S.view;
   try {
     if (v === 'quiz') quiz(); else if (v === 'result') result(); else if (v === 'setup') setup(); else if (v === 'notes') notes(); else if (v === 'settings') settings(); else if (v === 'theory') theory(); else home();

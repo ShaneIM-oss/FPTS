@@ -39,7 +39,7 @@ function shrinkImg(dataUrl, max, q) {
 }
 /* 설정(기기별, 백업·동기화 제외) */
 const CFGK = NS + '.cfg';
-const CFG = Object.assign({ theme: '', omitUnit: false, aiGrade: false, lawOC: '', lawRelay: '' }, lsGet(CFGK, {}));
+const CFG = Object.assign({ theme: '', omitUnit: false, aiGrade: false, voice: true, lawOC: '', lawRelay: '' }, lsGet(CFGK, {}));
 function cfgSave() { lsSet(CFGK, CFG); }
 function applyTheme() { if (CFG.theme) document.documentElement.setAttribute('data-theme', CFG.theme); else document.documentElement.removeAttribute('data-theme'); }
 applyTheme();
