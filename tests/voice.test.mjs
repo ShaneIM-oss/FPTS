@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 
 vm.runInThisContext(fs.readFileSync(new URL('../src/js/04-voice.js', import.meta.url), 'utf8'));
-const { voNum, voUnit, voSplit } = globalThis.VO;
+const { voNum, voUnit, voSplit, voMerge } = globalThis.VO;
 
 let pass = 0, fail = 0;
 function t(name, fn) {
@@ -37,6 +37,19 @@ console.log('줄 나누기');
 t('"감지기 다음 발신기 다음 수신기" → 3줄', () => assert.deepEqual(voSplit('감지기 다음 발신기 다음 수신기'), ['감지기', '발신기', '수신기']));
 t('"다음"이 단어 일부면 안 나눔', () => assert.deepEqual(voSplit('다음날 점검'), ['다음날 점검']));
 t('빈 조각 제거', () => assert.deepEqual(voSplit('다음 표시등 다음'), ['표시등']));
+
+console.log('확정 결과 병합(Android 누적)');
+const feed = fs => fs.reduce((segs, f) => voMerge(segs, f).segs, []);
+t('보고된 누적 시퀀스 → 한 문장', () => assert.deepEqual(feed(['유도', '유도 전동기', '유도 전동기 아이엠을', '유도 전동기 아이엠을 현장측과']), ['유도 전동기 아이엠을 현장측과']));
+t('같은 결과 재전달은 무시', () => { const r = voMerge(['유도 전동기'], '유도 전동기'); assert.deepEqual(r.segs, ['유도 전동기']); assert.equal(r.changed, false); });
+t('짧은 사본이 늦게 와도 무시', () => assert.deepEqual(voMerge(['유도 전동기 아이엠'], '유도').segs, ['유도 전동기 아이엠']));
+t('PC: 서로 다른 문장은 이어 붙임', () => assert.deepEqual(feed(['감지기를 설치한다', '발신기도 설치한다']), ['감지기를 설치한다', '발신기도 설치한다']));
+t('공백 차이 무시', () => assert.deepEqual(feed(['유도전동기', '유도 전동기 아이엠']), ['유도 전동기 아이엠']));
+t('누적 교체 후 새 문장 추가', () => assert.deepEqual(feed(['유도', '유도 전동기', '정지 제어']), ['유도 전동기', '정지 제어']));
+t('새 문장 뒤 누적은 마지막만 교체', () => assert.deepEqual(feed(['가나', '다라', '다라 마바']), ['가나', '다라 마바']));
+t('전체를 포괄하는 누적은 전부 교체', () => assert.deepEqual(feed(['가나', '다라', '가나 다라 마바']), ['가나 다라 마바']));
+t('빈 결과 무시', () => assert.deepEqual(voMerge(['가'], '  ').segs, ['가']));
+t('replaced 표시', () => { assert.equal(voMerge(['가'], '가나').replaced, true); assert.equal(voMerge(['가'], '나다').replaced, false); });
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

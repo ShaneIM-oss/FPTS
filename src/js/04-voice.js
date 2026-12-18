@@ -65,5 +65,20 @@
   function voSplit(text) {
     return String(text == null ? '' : text).split(/(?:^|\s+)(?:다음|넥스트)(?:\s+|$)/).map(s => s.trim()).filter(Boolean);
   }
-  G.VO = { voNum, voUnit, voSplit };
+  /* 확정 결과 병합: Android Chrome은 말이 길어질 때마다 "지금까지 전체 문장"을 확정 결과로 반복해 보낸다.
+     이전 확정 조각을 접두로 포함하면 이어 붙이지 않고 교체한다. */
+  function voMerge(segs, f) {
+    const norm = x => String(x).replace(/\s+/g, '');
+    const out = segs.slice(); f = String(f == null ? '' : f).trim();
+    if (!norm(f)) return { segs: out, replaced: false, changed: false };
+    if (out.length) {
+      const nf = norm(f), all = norm(out.join(''));
+      if (nf.startsWith(all)) return { segs: [f], replaced: out.length > 1 || nf !== all, changed: nf !== all };
+      const nl = norm(out[out.length - 1]);
+      if (nf.startsWith(nl)) { const ch = nf !== nl; out[out.length - 1] = f; return { segs: out, replaced: true, changed: ch }; }
+      if (nl.startsWith(nf)) return { segs: out, replaced: false, changed: false };
+    }
+    out.push(f); return { segs: out, replaced: false, changed: true };
+  }
+  G.VO = { voNum, voUnit, voSplit, voMerge };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

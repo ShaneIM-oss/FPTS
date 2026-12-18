@@ -26,43 +26,57 @@ function micUi() {
   st.textContent = '🎙 듣는 중… ' + (MIC.mode === 'lines' ? '(한 가지 말하고 잠깐 쉬거나 "다음") ' : '') + (MIC.interim || '');
   (b.closest('.micbox') || b.parentNode).after(st);
 }
-function micInsert(el, text) {
-  const pos = document.activeElement === el && el.selectionStart != null ? el.selectionStart : el.value.length;
-  const before = el.value.slice(0, pos), after = el.value.slice(pos), sep = before && !/\s$/.test(before) ? ' ' : '';
-  el.value = before + sep + text + after;
-  const c = (before + sep + text).length; try { el.setSelectionRange(c, c); } catch (e) { }
-}
-function micPut(text) {
+/* 이번 듣기 구간(세션)의 확정 글자 전체를 칸에 "다시 쓴다" — Android가 누적 결과를 반복해 보내도 중복되지 않는다 */
+function micPut(full) {
   let root = micRoot(); if (!root) { micStop(); return; }
   const m = MIC, fire = el => el.dispatchEvent(new Event('input', { bubbles: true }));
   if (m.mode === 'lines') {
+    (m.filled || []).forEach(el => { if (el.isConnected) { el.value = ''; fire(el); } });
+    m.filled = [];
     const empty = r => [...r.querySelectorAll('.bi[data-f="lines"][data-k="' + m.k + '"]')].find(x => !x.disabled && !x.value.trim());
-    for (const part of VO.voSplit(text)) {
-      let el = empty(root);
-      if (!el) { const add = root.querySelector('.addln[data-k="' + m.k + '"]'); if (!add) break; add.click(); root = micRoot(); el = root && empty(root); }
+    for (const part of VO.voSplit(full)) {
+      root = micRoot(); let el = root && empty(root);
+      if (!el) { const add = root && root.querySelector('.addln[data-k="' + m.k + '"]'); if (!add) break; add.click(); root = micRoot(); el = root && empty(root); }
       if (!el) break;
-      el.value = part; fire(el);
+      el.value = part; m.filled.push(el); fire(el);
     }
     return;
   }
   const el = micField(root, m.k, m.f); if (!el || el.disabled) { micStop(); return; }
-  if (m.mode === 'num') { const r = VO.voNum(text); el.value = r.s; if (!r.ok) toast('숫자로 바꾸지 못했습니다 — "' + text + '" 확인하세요'); }
-  else if (m.mode === 'unit') el.value = VO.voUnit(text);
-  else micInsert(el, text);
+  if (m.mode === 'num') { const r = VO.voNum(full); el.value = r.s; if (!r.ok) toast('숫자로 바꾸지 못했습니다 — "' + full + '" 확인하세요'); }
+  else if (m.mode === 'unit') el.value = VO.voUnit(full);
+  else {
+    if (m.pre == null) { /* 첫 확정 때 삽입 위치를 한 번만 정한다 */
+      const pos = document.activeElement === el && el.selectionStart != null ? el.selectionStart : el.value.length;
+      m.pre = el.value.slice(0, pos); m.post = el.value.slice(pos);
+      m.sep = m.pre && !/\s$/.test(m.pre) ? ' ' : '';
+    }
+    el.value = m.pre + m.sep + full + m.post;
+    const c = (m.pre + m.sep + full).length; try { el.setSelectionRange(c, c); } catch (e) { }
+  }
   fire(el);
+}
+/* 확정 결과 하나를 받는다: 이전 확정 조각의 누적판이면 교체, 새 문장이면 이어 붙임 */
+function micFinal(f) {
+  const r = VO.voMerge(MIC.segs, f); if (!r.changed) return;
+  MIC.segs = r.segs; micPut(r.segs.join(' '));
 }
 function micStart(t) {
   micStop();
   let rec;
   try { rec = new SRC_(); } catch (e) { toast('음성 인식을 시작하지 못했습니다'); return; }
   rec.lang = 'ko-KR'; rec.interimResults = true; rec.continuous = true; rec.maxAlternatives = 1;
-  MIC = Object.assign({ rec, interim: '' }, t);
+  MIC = Object.assign({ rec, interim: '', segs: [] }, t);
   rec.onresult = e => {
     if (!MIC || MIC.rec !== rec) return;
-    let fin = '', intr = '';
-    for (let j = e.resultIndex; j < e.results.length; j++) { const r = e.results[j]; if (r.isFinal) fin += r[0].transcript; else intr += r[0].transcript; }
+    let intr = '';
+    for (let j = e.resultIndex; j < e.results.length; j++) {
+      const r = e.results[j], tr = r[0].transcript;
+      if (r.isFinal) { if (MIC && MIC.rec === rec && tr.trim()) micFinal(tr.trim()); } /* 결과마다 따로 병합 — 한 이벤트에 누적본이 여러 개 와도 중복되지 않게 */
+      else intr += tr;
+    }
+    if (!MIC || MIC.rec !== rec) return;
     MIC.interim = intr;
-    if (fin.trim()) micPut(fin.trim());
     if (MIC) micUi();
   };
   rec.onerror = e => { const msg = micErr[e.error]; if (msg) toast(msg); };
