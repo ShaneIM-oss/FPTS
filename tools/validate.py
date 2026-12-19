@@ -52,6 +52,9 @@ def check(path):
             if n:
                 if not isinstance(n.get('value'), (int, float)):
                     errs.append(f'{ut}: numeric.value 숫자 아님')
+                av = n.get('alt_values')
+                if av is not None and (not isinstance(av, list) or any(not isinstance(x, (int, float)) or isinstance(x, bool) for x in av)):
+                    errs.append(f'{ut}: numeric.alt_values는 숫자 배열이어야 함')
                 mtxt = ' '.join(a.get('model_answer') or [])
                 v = n.get('value')
                 if mtxt and isinstance(v, (int, float)):

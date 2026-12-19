@@ -52,7 +52,10 @@
     const v = parseNum(inputValue);
     if (!isFinite(v)) return { ok: false, valueOk: false, unitOk: false, reason: '숫자 없음' };
     const d = spec.decimals == null ? 2 : spec.decimals;
-    const valueOk = roundHalfUp(v, d) === roundHalfUp(Number(spec.value), d);
+    /* alt_values: 책 값 말고 인정할 다른 정답(예: 엄밀한 재계산 값) */
+    const cands = [spec.value].concat(Array.isArray(spec.alt_values) ? spec.alt_values : []);
+    const rv = roundHalfUp(v, d);
+    const valueOk = cands.some(c => rv === roundHalfUp(Number(c), d));
     const units = [spec.unit].concat(spec.unit_aliases || []).map(normUnit).filter(Boolean);
     const given = normUnit(inputUnit) !== '';
     let unitOk;
